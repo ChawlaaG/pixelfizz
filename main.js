@@ -85,11 +85,18 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Close menu when clicking outside
+    // Close menu when clicking outside or pressing Escape
     document.addEventListener('click', (e) => {
       if (header.classList.contains('nav-open') && !header.contains(e.target)) {
         header.classList.remove('nav-open');
         navToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && header.classList.contains('nav-open')) {
+        header.classList.remove('nav-open');
+        navToggle.setAttribute('aria-expanded', 'false');
+        navToggle.focus();
       }
     });
   }
@@ -273,6 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const currency = isUk ? '£' : '₹';
     const waPhone = isUk ? '447767196624' : '917878039395';
     const leadName = isUk ? 'Punit (UK Studio)' : 'Manish Chawla (India Studio)';
+    const estPrivPath = (window.location.pathname.includes('/services/') || window.location.pathname.includes('/work/')) ? '../../privacy-policy.html' : 'privacy-policy.html';
 
     const wrapper = document.createElement('div');
     wrapper.className = 'estimator-wrapper';
@@ -357,11 +365,14 @@ document.addEventListener('DOMContentLoaded', () => {
             Tier: <strong id="estSummaryBudget"></strong>
           </div>
           <div class="form-group" style="margin-bottom:10px;">
-            <input type="text" class="form-input" id="estName" placeholder="Your Name or Business" required />
+            <label for="estName" class="sr-only-label">Your Name or Business</label>
+            <input type="text" class="form-input" id="estName" aria-label="Your Name or Business" placeholder="Your Name or Business" required />
           </div>
           <div class="form-group" style="margin-bottom:14px;">
-            <input type="text" class="form-input" id="estContact" placeholder="WhatsApp Number or Work Email" required />
+            <label for="estContact" class="sr-only-label">WhatsApp Number or Work Email</label>
+            <input type="text" class="form-input" id="estContact" aria-label="WhatsApp Number or Work Email" placeholder="WhatsApp Number or Work Email" required />
           </div>
+          <p class="form-privacy-note" style="margin-bottom:10px;">Details used only to respond to your estimate request (<a href="${estPrivPath}">Privacy Policy</a>).</p>
           <button class="btn-submit-lead" id="estSubmitWa" style="width:100%;margin-bottom:8px;">
             Chat on WhatsApp with Lead Engineer ⚡
           </button>
@@ -397,6 +408,14 @@ document.addEventListener('DOMContentLoaded', () => {
     close.addEventListener('click', () => {
       drawer.classList.remove('open');
       drawer.setAttribute('aria-hidden', 'true');
+      trigger.focus();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && drawer.classList.contains('open')) {
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+        trigger.focus();
+      }
     });
 
     step1.querySelectorAll('.estimator-opt-btn').forEach(btn => {
@@ -452,4 +471,47 @@ I'd like to discuss the architecture and timeline.`;
   }
 
   injectEstimatorWidget();
+
+  /* ── 9. UK EQUAL-PROMINENCE COOKIE PREFERENCES BANNER ── */
+  function initUkCookieBanner() {
+    const isUk = (document.documentElement.getAttribute('data-domain') === 'uk') ||
+      window.location.hostname.endsWith('.co.uk');
+    if (!isUk) return;
+    const KEY = 'pixelfizz_cookie_consent';
+    const isSub = window.location.pathname.includes('/services/') || window.location.pathname.includes('/work/');
+    const privPath = isSub ? '../../privacy-policy.html' : 'privacy-policy.html';
+
+    const banner = document.createElement('div');
+    banner.id = 'pfCookieBanner';
+    banner.className = 'pf-cookie-banner';
+    banner.setAttribute('role', 'dialog');
+    banner.setAttribute('aria-label', 'Cookie Preferences');
+    banner.hidden = true;
+    banner.innerHTML = `
+      <div class="pf-cookie-title">Cookie Preferences</div>
+      <p class="pf-cookie-desc">We use essential storage to keep this site functioning and optional measurement cookies only with your consent. Read our <a href="${privPath}">Privacy Policy</a>.</p>
+      <div class="pf-cookie-actions">
+        <button type="button" class="pf-cookie-reject" id="pfCookieReject">Reject All</button>
+        <button type="button" class="pf-cookie-accept" id="pfCookieAccept">Accept All</button>
+      </div>
+    `;
+    document.body.appendChild(banner);
+
+    window.openPfCookieBanner = function () { banner.hidden = false; };
+    document.getElementById('pfCookieReject').addEventListener('click', () => {
+      try { localStorage.setItem(KEY, 'rejected'); } catch (e) {}
+      banner.hidden = true;
+    });
+    document.getElementById('pfCookieAccept').addEventListener('click', () => {
+      try { localStorage.setItem(KEY, 'accepted'); } catch (e) {}
+      banner.hidden = true;
+    });
+
+    try {
+      if (!localStorage.getItem(KEY)) banner.hidden = false;
+    } catch (e) {
+      banner.hidden = false;
+    }
+  }
+  initUkCookieBanner();
 });

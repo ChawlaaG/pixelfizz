@@ -57,6 +57,9 @@ def generate_htaccess(domain):
 
   RewriteCond %{{THE_REQUEST}} ^[A-Z]{{3,9}}\\ /work/([^/]+)/index\\.html\\ HTTP/
   RewriteRule ^work/([^/]+)/index\\.html$ /work/$1/ [R=301,L]
+
+  # Block direct access to api/*.js source files
+  RewriteRule ^api/.*\\.js$ - [F,L]
 </IfModule>
 
 # 4. Block Direct Access to Sensitive Files & Folders
@@ -240,7 +243,7 @@ def transform_html(html, rel_path, region):
     # 2. Derive canonical path
     # rel_path is e.g. "index.html", "services/nextjs-development/index.html", "work/kagrecha-realty/index.html"
     clean_path = rel_path.replace("index.html", "")
-    if clean_path and not clean_path.endswith("/"):
+    if clean_path and not clean_path.endswith("/") and not clean_path.endswith(".html"):
         clean_path += "/"
     self_canonical = f"https://{domain}/{clean_path}"
 
@@ -264,7 +267,7 @@ def transform_html(html, rel_path, region):
     html = html.replace(canonical_tag, canonical_tag + "\n" + hreflang_block)
 
     # 4. Regional Title & Description Replacement
-    key = "index.html" if rel_path == "index.html" else rel_path.split("/")[1]
+    key = "index.html" if rel_path == "index.html" else (rel_path.split("/")[1] if "/" in rel_path else rel_path)
     if key in META_REGIONAL[region]:
         meta_info = META_REGIONAL[region][key]
         html = re.sub(r'<title>.*?</title>', f'<title>{meta_info["title"]}</title>', html)
@@ -305,7 +308,8 @@ def transform_html(html, rel_path, region):
         html = html.replace('across India, the UK &amp; beyond', 'across the UK, Europe &amp; beyond')
         html = html.replace('across India &amp; beyond', 'across the UK, Europe &amp; beyond')
         # Partner / Lead Name in Estimator & Forms
-        html = html.replace('Manish Chawla', 'Punit (UK Lead)')
+        html = html.replace('e.g. Manish Chawla', 'e.g. James Bennett')
+        html = html.replace('Manish Chawla', 'Punit')
         # Currency & Budget dropdowns
         html = html.replace('₹1,50,000 – ₹3,00,000', '£1,750 – £3,500')
         html = html.replace('₹3,00,000 – ₹6,00,000', '£3,500 – £7,000')
@@ -332,6 +336,13 @@ def transform_html(html, rel_path, region):
     html = re.sub(r'<html\s+([^>]*)data-domain=["\'][^"\']*["\']', r'<html \1', html)
     html = html.replace('<html', f'<html data-domain="{region}"')
 
+    # 8. Inject persistent Cookie Preferences trigger in UK footers
+    if region == "uk" and '<div class="foot-legal">' in html and 'openPfCookieBanner' not in html:
+        html = html.replace(
+            '</div>\n        <div class="foot-socials">',
+            '  <button type="button" class="foot-cookie-btn" onclick="window.openPfCookieBanner && window.openPfCookieBanner()">Cookie Preferences</button>\n        </div>\n        <div class="foot-socials">'
+        )
+
     return html
 
 def build_all():
@@ -352,8 +363,12 @@ def build_all():
         (target_dir / ".htaccess").write_text(generate_htaccess(domain), encoding="utf-8")
         (target_dir / "robots.txt").write_text(generate_robots(domain), encoding="utf-8")
 
-        # Process HTML files: index.html, services/*/index.html, work/*/index.html
-        html_files = [ROOT / "index.html"] + list((ROOT / "services").glob("*/index.html")) + list((ROOT / "work").glob("*/index.html"))
+        # Process HTML files: index.html, privacy-policy.html, terms.html, services/*/index.html, work/*/index.html
+        html_files = [
+            ROOT / "index.html",
+            ROOT / "privacy-policy.html",
+            ROOT / "terms.html",
+        ] + list((ROOT / "services").glob("*/index.html")) + list((ROOT / "work").glob("*/index.html"))
         
         for src_file in html_files:
             rel = src_file.relative_to(ROOT)

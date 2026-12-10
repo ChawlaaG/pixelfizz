@@ -201,9 +201,9 @@ def main():
         if not d.exists():
             raise RuntimeError(f"Distribution directory missing: {name}")
         html_count = len(list(d.glob("**/*.html")))
-        if html_count != 18:
-            raise RuntimeError(f"Expected 18 HTML files in {name}, found {html_count}")
-        print(f"  ✅ {name}: 18/18 HTML pages verified.")
+        if html_count != 20:
+            raise RuntimeError(f"Expected 20 HTML files in {name}, found {html_count}")
+        print(f"  ✅ {name}: 20/20 HTML pages verified.")
 
     # Step 1: Central Vault Check
     vault = load_vault()
